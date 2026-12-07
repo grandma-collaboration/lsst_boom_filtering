@@ -45,7 +45,7 @@ When an excluded time range is set, every object with any point (LSST detection 
 
 `band_rates.json`: for each object and band, BOOM's rising and fading rates (mag/day) as of the object's most recent LSST detection in that band, whether or not that detection passed the filter. Taken from `properties.photstats` of the corresponding `LSST_alerts` document. The most recent detection is the latest one BOOM has at query time, which can be later than the end of the queried range.
 
-`object_metrics.csv`: per-object relative time range of interest measurements, highlighted-point fractions, and status labels used to build population-level plots. It also gives, per object: the time from its first LSST detection (over its whole history, forced photometry not included) to its first filter-passing alert (`first_passing_delay_days`); the band and magnitude of that first filter-passing alert; its peak (brightest) detection magnitude in each band (`peak_mag_<band>`); BOOM's final rising and fading rates in each band, from `band_rates.json` (`final_rising_rate_<band>`, `final_fading_rate_<band>`); and the rising and fading rates in each band stored on its first filter-passing alert (`first_passing_rising_rate_<band>`, `first_passing_fading_rate_<band>`).
+`object_metrics.csv`: per-object relative time range of interest measurements, highlighted-point fractions, and status labels used to build population-level plots. It also gives, per object: the time from its first positive detection to its first filter-passing alert (`first_passing_delay_days`), where the first positive detection is `first_pos_jd` from that alert's `properties.multisurvey_detection_history` (any survey, as of that alert; the same reference as a filter age cut on that field), so negative-difference detections are not counted; the band and magnitude of that first filter-passing alert; its peak (brightest) detection magnitude in each band (`peak_mag_<band>`); BOOM's final rising and fading rates in each band, from `band_rates.json` (`final_rising_rate_<band>`, `final_fading_rate_<band>`); and the rising and fading rates in each band stored on its first filter-passing alert (`first_passing_rising_rate_<band>`, `first_passing_fading_rate_<band>`).
 
 `plots/`: light-curve PNGs, one panel per band. Each plot shows LSST detections, highlighted points that passed the filter, LSST forced photometry, and ZTF crossmatch detections when enabled and available. The legend of each panel gives that band's rising/fading rate from `band_rates.json`, and the excluded time range, if any, is shaded red where it overlaps the plotted time range. The title gives the object's T0, its relative time range of interest, its number of filter-passing LSST points, and its RA and Dec.
 
@@ -61,7 +61,7 @@ When an excluded time range is set, every object with any point (LSST detection 
 
 `pop_plots/lsst_points_global.png`: distribution of the total number of LSST detection points across all bands.
 
-`pop_plots/first_passing_delay.png`: distribution of the time from each object's first LSST detection to its first filter-passing alert.
+`pop_plots/first_passing_delay.png`: distribution of the time from each object's first positive detection (as recorded on its first filter-passing alert) to that alert.
 
 `pop_plots/first_passing_band.png`: number of objects whose first filter-passing alert is in each band, in the order u, g, r, i, z, y.
 

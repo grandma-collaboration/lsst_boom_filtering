@@ -94,7 +94,7 @@ def empty_object_metric(obj_id, status):
         metric[f"n_total_points_{band}"] = 0
         metric[f"highlighted_fraction_{band}"] = None
         metric[f"peak_mag_{band}"] = None
-    return add_first_passing_and_rate_metrics(metric, None, None, None)
+    return add_first_passing_and_rate_metrics(metric, None, None)
 
 
 def write_object_metrics(metrics, output_csv):
@@ -260,24 +260,26 @@ def photstats_rate(photstats, band, kind):
     return fit.get("rate")
 
 
-def add_first_passing_and_rate_metrics(metric, first_passing_alert, band_rates, first_alert_jd):
+def add_first_passing_and_rate_metrics(metric, first_passing_alert, band_rates):
     """
     Add the metrics of the object's first filter-passing alert, and BOOM's
     final rates in each band, to one object's metric row.
 
-    first_alert_jd is the jd of the object's first LSST detection (forced
-    photometry not included), over its whole history, even before the queried
-    range. band_rates is the object's entry of band_rates.json.
+    The delay is measured from the first positive detection recorded in the
+    first passing alert's properties.multisurvey_detection_history
+    (first_pos_jd, any survey), as of that alert: the same reference as the
+    filter's age cut. Negative-difference detections are ignored.
+    band_rates is the object's entry of band_rates.json.
     """
     band_rates = band_rates or {}
     candidate = (first_passing_alert or {}).get("candidate") or {}
-    photstats = ((first_passing_alert or {}).get("properties") or {}).get("photstats")
+    properties = (first_passing_alert or {}).get("properties") or {}
+    photstats = properties.get("photstats")
+    first_pos_jd = (properties.get("multisurvey_detection_history") or {}).get("first_pos_jd")
 
     first_passing_jd = candidate.get("jd")
-    if first_passing_jd is not None:
-        # The first passing alert is itself an alert, so no later than the first one
-        first_alert_jd = first_passing_jd if first_alert_jd is None else min(first_alert_jd, first_passing_jd)
-        metric["first_passing_delay_days"] = first_passing_jd - first_alert_jd
+    if first_passing_jd is not None and first_pos_jd is not None:
+        metric["first_passing_delay_days"] = first_passing_jd - first_pos_jd
     else:
         metric["first_passing_delay_days"] = None
     metric["first_passing_band"] = candidate.get("band")
@@ -331,7 +333,7 @@ def compute_object_metrics(obj, alert_points_passed, first_passing_alert=None, b
     all_lsst_jds = [p["jd"] for points in points_by_band.values() for p in points]
     if not all_lsst_jds:
         metric = empty_object_metric(obj_id, "no_valid_lsst_photometry")
-        return add_first_passing_and_rate_metrics(metric, first_passing_alert, band_rates, None)
+        return add_first_passing_and_rate_metrics(metric, first_passing_alert, band_rates)
 
     jd_min = min(all_lsst_jds)
     baseline = max(all_lsst_jds) - jd_min
@@ -401,7 +403,7 @@ def compute_object_metrics(obj, alert_points_passed, first_passing_alert=None, b
         band_points = points_by_band.get(band, [])
         metric[f"peak_mag_{band}"] = min(p["magpsf"] for p in band_points) if band_points else None
 
-    return add_first_passing_and_rate_metrics(metric, first_passing_alert, band_rates, jd_min)
+    return add_first_passing_and_rate_metrics(metric, first_passing_alert, band_rates)
 
 # =========================
 # LIGHT CURVE PLOTTING
@@ -589,6 +591,7 @@ def plot_object_lc(client, obj, alert_points_passed, output_dir, iter, exclude_j
             ax.errorbar(x_high, y_high, yerr=yerr_high, fmt='o', color='black', markersize=8, markeredgecolor='yellow', markeredgewidth=1.5, label='Passed filter')
 
         ax.invert_yaxis()
+        ax.grid(True, which='both', linestyle='-', alpha=0.3)
     
     # Compute the overall period of interest ratio across all bands
     baseline = x_max - x_min

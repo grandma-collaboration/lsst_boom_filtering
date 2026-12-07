@@ -434,8 +434,8 @@ def plot_first_passing_delay(object_metrics, output_dir):
     else:
         show_no_data(ax, "No objects")
     annotate_used_objects(ax, len(values), len(object_metrics))
-    ax.set_title("Time From First Alert To First Filter-Passing Alert")
-    ax.set_xlabel("t(first passing alert) - t(first alert) [days]")
+    ax.set_title("Time From First Positive Detection To First Filter-Passing Alert")
+    ax.set_xlabel("t(first passing alert) - t(first positive detection) [days]")
     ax.set_ylabel("Number of objects")
     ax.grid(axis="y", alpha=0.25)
 
